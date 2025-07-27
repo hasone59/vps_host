@@ -11,6 +11,7 @@
         body {
             background-color: #f8f9fa;
             transition: background 0.3s;
+            padding-top: 70px; /* مساحة للهيدر الثابت */
         }
 
         .card {
@@ -28,6 +29,11 @@
         .navbar {
             border-radius: 0 0 1rem 1rem;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 10000;
         }
 
         .job-card {
@@ -144,6 +150,26 @@
             </div>
         </div>
 
+        <% if (typeof msg !== 'undefined') { %>
+            <% if (msg === 'add-success') { %>
+                <div class="alert alert-success text-center" role="alert">
+                    <i class="bi bi-check-circle"></i> تم إضافة الوظيفة بنجاح!
+                </div>
+            <% } else if (msg === 'edit-success') { %>
+                <div class="alert alert-info text-center" role="alert">
+                    <i class="bi bi-pencil-square"></i> تم تعديل الوظيفة بنجاح!
+                </div>
+            <% } else if (msg === 'delete-success') { %>
+                <div class="alert alert-danger text-center" role="alert">
+                    <i class="bi bi-trash"></i> تم حذف الوظيفة بنجاح!
+                </div>
+            <% } else if (msg === 'toggle-success') { %>
+                <div class="alert alert-warning text-center" role="alert">
+                    <i class="bi bi-arrow-repeat"></i> تم تغيير حالة الوظيفة بنجاح!
+                </div>
+            <% } %>
+        <% } %>
+
         <!-- إضافة وظيفة جديدة -->
         <div class="row mb-4">
             <div class="col-12">
@@ -158,18 +184,25 @@
                             <input type="hidden" name="category_id" value="<%= category.id %>">
 
                             <div class="row">
-                                <div class="col-md-5">
+                                <div class="col-md-3">
                                     <label class="form-label">عنوان الوظيفة</label>
                                     <input type="text" name="title" class="form-control"
                                         placeholder="مثال: مهندس برمجيات" required>
                                 </div>
-                                <div class="col-md-5">
+                                <div class="col-md-3">
                                     <label class="form-label">رابط الوظيفة</label>
                                     <input type="url" name="url" class="form-control"
                                         placeholder="https://example.com/job" required>
                                 </div>
                                 <div class="col-md-2">
-                                    <label class="form-label">&nbsp;</label>
+                                    <label class="form-label">بداية التقديم</label>
+                                    <input type="datetime-local" name="start_date" class="form-control" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">نهاية التقديم</label>
+                                    <input type="datetime-local" name="end_date" class="form-control" required>
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
                                     <button type="submit" class="btn btn-success w-100">
                                         <i class="bi bi-plus-lg"></i> إضافة
                                     </button>
@@ -196,9 +229,14 @@
                     <div class="card-body">
                         <% if (jobs && jobs.length> 0) { %>
                             <div class="row">
-                                <% jobs.forEach(function(job) { %>
+                                <% jobs.forEach(function(job) { 
+                                    // تحديد إذا كانت الوظيفة منتهية
+                                    const now = new Date();
+                                    const endDate = new Date(job.end_date);
+                                    const isExpired = endDate < now;
+                                %>
                                     <div class="col-md-6 col-lg-4 mb-3">
-                                        <div class="card job-card h-100">
+                                        <div class="card job-card h-100 <%= isExpired ? 'bg-light text-muted' : '' %>">
                                             <div class="card-body">
                                                 <h6 class="card-title">
                                                     <i class="bi bi-briefcase-fill text-primary"></i>
@@ -213,8 +251,19 @@
                                                         </a>
                                                     </small>
                                                 </p>
+                                                <p class="card-text mb-1">
+                                                    <i class="bi bi-calendar-event"></i>
+                                                    <strong>بداية التقديم:</strong> <%= job.start_date ? job.start_date.replace('T', ' ') : '' %>
+                                                </p>
+                                                <p class="card-text">
+                                                    <i class="bi bi-calendar-x"></i>
+                                                    <strong>نهاية التقديم:</strong> <%= job.end_date ? job.end_date.replace('T', ' ') : '' %>
+                                                </p>
+                                                <% if (isExpired) { %>
+                                                    <span class="badge bg-secondary">انتهى التقديم</span>
+                                                <% } %>
                                             </div>
-                                            <div class="card-footer bg-transparent">
+                                            <div class="card-footer bg-transparent d-flex gap-2">
                                                 <form method="POST" action="/dashboard/jobs/delete"
                                                     style="display: inline;">
                                                     <input type="hidden" name="id" value="<%= job.id %>">
@@ -223,6 +272,65 @@
                                                         onclick="return confirm('هل أنت متأكد من حذف هذه الوظيفة؟')">
                                                         <i class="bi bi-trash"></i> حذف
                                                     </button>
+                                                </form>
+                                                <button type="button" class="btn btn-sm btn-warning w-100" data-bs-toggle="modal" data-bs-target="#editJobModal<%= job.id %>">
+                                                    <i class="bi bi-pencil"></i> تعديل
+                                                </button>
+                                                <form method="POST" action="/dashboard/jobs/toggle-active" class="toggle-active-form" data-job-id="<%= job.id %>" style="display: inline;">
+                                                    <input type="hidden" name="id" value="<%= job.id %>">
+                                                    <input type="hidden" name="category_id" value="<%= category.id %>">
+                                                    <% const jobStart = new Date(job.start_date);
+                                                       const jobEnd = new Date(job.end_date);
+                                                       if (jobStart > now) { %>
+                                                        <button type="button" class="btn btn-sm btn-warning w-100" disabled>
+                                                            <i class="bi bi-hourglass-split"></i> معلق
+                                                        </button>
+                                                    <% } else if (job.active === 1 || job.active === '1') { %>
+                                                        <button type="button" class="btn btn-sm btn-success w-100 toggle-active-btn">
+                                                            <i class="bi bi-check-circle"></i> نشط
+                                                        </button>
+                                                    <% } else { %>
+                                                        <button type="button" class="btn btn-sm btn-secondary w-100 toggle-active-btn">
+                                                            <i class="bi bi-x-circle"></i> غير نشط
+                                                        </button>
+                                                    <% } %>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Modal تعديل الوظيفة -->
+                                    <div class="modal fade" id="editJobModal<%= job.id %>" tabindex="-1">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title"><i class="bi bi-pencil"></i> تعديل الوظيفة</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <form method="POST" action="/dashboard/jobs/update">
+                                                    <div class="modal-body">
+                                                        <input type="hidden" name="id" value="<%= job.id %>">
+                                                        <input type="hidden" name="category_id" value="<%= category.id %>">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">اسم الوظيفة</label>
+                                                            <input type="text" name="title" class="form-control" value="<%= job.title %>" required>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label">رابط الوظيفة</label>
+                                                            <input type="url" name="url" class="form-control" value="<%= job.url %>" required>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label">بداية التقديم</label>
+                                                            <input type="datetime-local" name="start_date" class="form-control" value="<%= job.start_date ? job.start_date.substring(0,16) : '' %>">
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label">نهاية التقديم</label>
+                                                            <input type="datetime-local" name="end_date" class="form-control" value="<%= job.end_date ? job.end_date.substring(0,16) : '' %>">
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                                                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> حفظ التغييرات</button>
+                                                    </div>
                                                 </form>
                                             </div>
                                         </div>
@@ -273,6 +381,13 @@
         </div>
     </div>
 
+    <!-- عداد الوظائف النشطة وغير النشطة -->
+    <div id="job-counter-box" style="position: fixed; top: 60px; left: 30px; z-index: 9999; min-width: 180px; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); border: 1px solid #eee; padding: 16px 20px; text-align: center;">
+        <div style="font-weight: bold; font-size: 1.1rem; margin-bottom: 8px;">إحصائيات الوظائف</div>
+        <div style="margin-bottom: 4px;"><span class="badge bg-success" id="active-count">نشطة: <%= activeCount %></span></div>
+        <div><span class="badge bg-secondary" id="inactive-count">غير نشطة: <%= inactiveCount %></span></div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // زر الوضع الليلي
@@ -298,6 +413,130 @@
         if (localStorage.getItem('dark-mode') === '1') {
             setDarkMode(true);
         }
+
+        // تبديل حالة الوظيفة بدون تحديث الصفحة
+        function updateToggleButton(btn, isActive) {
+            if (isActive) {
+                btn.classList.remove('btn-secondary');
+                btn.classList.add('btn-success');
+                btn.innerHTML = '<i class="bi bi-check-circle"></i> نشط';
+            } else {
+                btn.classList.remove('btn-success');
+                btn.classList.add('btn-secondary');
+                btn.innerHTML = '<i class="bi bi-x-circle"></i> غير نشط';
+            }
+        }
+        // تحديث عداد الوظائف النشطة وغير النشطة عند تغيير الحالة
+        function updateJobCounter(isActiveInc) {
+            const activeSpan = document.getElementById('active-count');
+            const inactiveSpan = document.getElementById('inactive-count');
+            let active = parseInt(activeSpan.textContent.replace(/[^0-9]/g, ''));
+            let inactive = parseInt(inactiveSpan.textContent.replace(/[^0-9]/g, ''));
+            if (isActiveInc) {
+                active++;
+                inactive--;
+            } else {
+                active--;
+                inactive++;
+            }
+            activeSpan.textContent = 'نشطة: ' + active;
+            inactiveSpan.textContent = 'غير نشطة: ' + inactive;
+        }
+        document.querySelectorAll('.toggle-active-form').forEach(form => {
+            const btn = form.querySelector('.toggle-active-btn');
+            form.addEventListener('submit', function(e) { e.preventDefault(); });
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                const jobId = form.getAttribute('data-job-id');
+                const wasActive = btn.classList.contains('btn-success');
+                btn.disabled = true;
+                fetch('/dashboard/jobs/toggle-active-ajax', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: jobId })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        updateToggleButton(btn, data.newActive === 1);
+                        updateJobCounter(data.newActive === 1);
+                    } else {
+                        alert(data.message || 'حدث خطأ!');
+                    }
+                })
+                .catch(() => alert('حدث خطأ في الاتصال!'))
+                .finally(() => { btn.disabled = false; });
+            });
+        });
+
+        // تحقق التواريخ عند إضافة وظيفة جديدة
+        const addJobForm = document.querySelector('form[action="/dashboard/jobs/add"]');
+        if (addJobForm) {
+            addJobForm.addEventListener('submit', function(e) {
+                const start = addJobForm.querySelector('input[name="start_date"]').value;
+                const end = addJobForm.querySelector('input[name="end_date"]').value;
+                let errorMsg = addJobForm.querySelector('.date-error');
+                if (!errorMsg) {
+                    errorMsg = document.createElement('div');
+                    errorMsg.className = 'date-error text-danger mt-2';
+                    addJobForm.querySelector('input[name="end_date"]').parentElement.appendChild(errorMsg);
+                }
+                if (start && end && end <= start) {
+                    e.preventDefault();
+                    errorMsg.textContent = '⚠️ تاريخ نهاية التقديم يجب أن يكون بعد تاريخ البداية';
+                } else {
+                    errorMsg.textContent = '';
+                }
+            });
+        }
+        // تحقق التواريخ عند تعديل وظيفة (داخل المودال)
+        document.querySelectorAll('form[action="/dashboard/jobs/update"]').forEach(function(editForm) {
+            editForm.addEventListener('submit', function(e) {
+                const start = editForm.querySelector('input[name="start_date"]').value;
+                const end = editForm.querySelector('input[name="end_date"]').value;
+                let errorMsg = editForm.querySelector('.date-error');
+                if (!errorMsg) {
+                    errorMsg = document.createElement('div');
+                    errorMsg.className = 'date-error text-danger mt-2';
+                    editForm.querySelector('input[name="end_date"]').parentElement.appendChild(errorMsg);
+                }
+                if (start && end && end <= start) {
+                    e.preventDefault();
+                    errorMsg.textContent = '⚠️ تاريخ نهاية التقديم يجب أن يكون بعد تاريخ البداية';
+                } else {
+                    errorMsg.textContent = '';
+                }
+            });
+        });
+
+        // منطق تحديث زر الحالة تلقائياً إذا دخل وقت الوظيفة (بدون تحديث الصفحة)
+        setInterval(function() {
+            document.querySelectorAll('.toggle-active-form').forEach(form => {
+                const btn = form.querySelector('button');
+                if (btn && btn.classList.contains('btn-warning') && btn.disabled) {
+                    // جلب تاريخ البداية من نص الكرت
+                    const jobCard = form.closest('.job-card');
+                    if (!jobCard) return;
+                    const startDateText = jobCard.querySelector('p:has(.bi-calendar-event)')?.textContent || '';
+                    const match = startDateText.match(/(\d{2}:\d{2} \d{2}-\d{2}-\d{4})/);
+                    if (!match) return;
+                    const startDate = new Date(match[1].replace(/(\d{2})-(\d{2})-(\d{4})/, '$3-$2-$1T') + ':00');
+                    const now = new Date();
+                    if (now >= startDate) {
+                        // إذا الوظيفة نشطة
+                        if (btn.dataset.active === '1') {
+                            btn.className = 'btn btn-sm btn-success w-100 toggle-active-btn';
+                            btn.innerHTML = '<i class="bi bi-check-circle"></i> نشط';
+                            btn.disabled = false;
+                        } else {
+                            btn.className = 'btn btn-sm btn-secondary w-100 toggle-active-btn';
+                            btn.innerHTML = '<i class="bi bi-x-circle"></i> غير نشط';
+                            btn.disabled = false;
+                        }
+                    }
+                }
+            });
+        }, 30000); // كل 30 ثانية
     </script>
 </body>
 

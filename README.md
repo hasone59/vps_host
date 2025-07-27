@@ -1,208 +1,217 @@
 # 🤖 WhatsApp Jobs Bot
 
-A smart WhatsApp bot for managing and displaying job opportunities with a comprehensive admin dashboard.
+بوت ذكي لإدارة وعرض الوظائف عبر WhatsApp مع لوحة تحكم شاملة.
 
-## ✨ Features
+## ✨ المميزات
 
-- 🤖 Smart WhatsApp bot with dynamic message handling
-- 📊 Comprehensive admin dashboard
-- 🗄️ SQLite database for data management
-- 📱 Dynamic QR Code for WhatsApp connection
-- 🌙 Dark mode support in dashboard
-- 🔄 Dynamic management of categories and jobs
-- 📝 Customizable messages
-- 🔢 Support for Arabic and English numerals
+- 🤖 بوت WhatsApp ذكي مع معالجة ديناميكية للرسائل
+- 📊 لوحة تحكم شاملة للمدير
+- 🗄️ قاعدة بيانات SQLite لإدارة البيانات
+- 📱 رمز QR ديناميكي للاتصال بـ WhatsApp
+- 🌙 دعم الوضع الليلي في لوحة التحكم
+- 🔄 إدارة ديناميكية للفئات والوظائف
+- 📝 رسائل قابلة للتخصيص
+- 🔢 دعم الأرقام العربية والإنجليزية
+- 🔒 حماية من الرسائل في القروبات
+- ⚡ عرض الوظائف النشطة فقط
 
-## 🚀 Quick Start
+## 🚀 البدء السريع
 
-### Prerequisites
-- Node.js (version 14 or higher)
-- npm or yarn
+### المتطلبات الأساسية
+- Node.js (الإصدار 14 أو أحدث)
+- npm أو yarn
+- حساب WhatsApp
 
-### Installation
+### التثبيت والتشغيل
 
-1. **Clone the repository**
+1. **نسخ المشروع**
 ```bash
 git clone https://github.com/yourusername/whatsjob-bot.git
 cd whatsjob-bot
 ```
 
-2. **Install dependencies**
+2. **تثبيت المكتبات المطلوبة**
 ```bash
 npm install
 ```
 
-3. **Initialize database**
+3. **تهيئة قاعدة البيانات**
 ```bash
 npm run init-db
 ```
 
-4. **Start the bot**
+4. **تشغيل البوت**
 ```bash
 npm run dev
 ```
 
-5. **Access the dashboard**
+5. **الوصول للوحة التحكم**
 ```
 http://localhost:3000/dashboard
 ```
 
-## 📱 How to Use
+## 📱 كيفية الاستخدام
 
-### For Users
-1. Write **"وظائف"** (jobs) in WhatsApp
-2. Choose the category number
-3. Get the list of jobs with links
+### للمستخدمين
+1. اكتب **"وظائف"** في WhatsApp
+2. اختر رقم الفئة المطلوبة
+3. احصل على قائمة الوظائف مع روابط التقديم
 
-### For Administrators
-1. Open the dashboard
-2. Scan QR Code to connect
-3. Manage settings, categories, and jobs
+### للمديرين
+1. افتح لوحة التحكم
+2. امسح رمز QR للاتصال
+3. أدر الإعدادات والفئات والوظائف
 
-## 🛠️ Dashboard Features
+## 🛠️ مميزات لوحة التحكم
 
-### 📊 Main Dashboard
-- Quick statistics
-- QR Code display
-- Quick links to sections
+### 📊 لوحة التحكم الرئيسية
+- إحصائيات سريعة
+- عرض رمز QR
+- روابط سريعة للأقسام
 
-### ⚙️ Settings
-- Welcome message
-- Menu messages
-- Error messages
+### ⚙️ الإعدادات
+- رسالة الترحيب
+- رسائل القائمة
+- رسائل الخطأ
 
-### 📂 Categories
-- Add new categories
-- Edit existing categories
-- Delete categories
-- Reorder categories
+### 📂 الفئات
+- إضافة فئات جديدة
+- تعديل الفئات الموجودة
+- حذف الفئات
+- إعادة ترتيب الفئات
 
-### 💼 Jobs
-- Add new jobs
-- Edit jobs
-- Delete jobs
-- Organize jobs by category
+### 💼 الوظائف
+- إضافة وظائف جديدة
+- تعديل الوظائف
+- حذف الوظائف
+- تنظيم الوظائف حسب الفئة
+- تفعيل/تعطيل الوظائف
 
-## 🔧 Available Scripts
+## 🔧 الأوامر المتاحة
 
 ```bash
-npm run dev          # Development mode with auto-restart
-npm start           # Production mode
-npm run init-db     # Initialize database
+# وضع التطوير: يشغل التطبيق مع إعادة التشغيل التلقائي عند التعديل
+npm run dev
+
+# وضع الإنتاج: يشغل التطبيق بشكل نهائي
+npm start
+
+# تهيئة قاعدة البيانات: ينشئ الجداول والبيانات الافتراضية
+npm run init-db
 ```
 
-## 🌐 Access Points
+## 🌐 نقاط الوصول
 
-- **Dashboard:** http://localhost:3000/dashboard
-- **Main Page:** http://localhost:3000
+- **لوحة التحكم:** http://localhost:3000/dashboard
+- **الصفحة الرئيسية:** http://localhost:3000
 - **API:** http://localhost:3000/api
 
-## 🗄️ Database Structure
+## 🗄️ هيكل قاعدة البيانات
 
-### Tables
-- `settings` - Bot configuration
-- `categories` - Job categories
-- `jobs` - Job listings
+### الجداول
+- `settings` - إعدادات البوت
+- `categories` - فئات الوظائف
+- `jobs` - قائمة الوظائف
 
-### Initial Data
-- 5 default settings
-- 6 job categories
-- 12 sample jobs
+### البيانات الأولية
+- 5 إعدادات افتراضية
+- 6 فئات وظائف
+- 12 وظيفة نموذجية
 
-## 🌙 Dark Mode
+## 🌙 الوضع الليلي
 
-The dashboard supports dark mode with:
-- Smooth switching between modes
-- Preference saved in browser
-- Responsive design for all devices
+لوحة التحكم تدعم الوضع الليلي مع:
+- تبديل سلس بين الأوضاع
+- حفظ التفضيل في المتصفح
+- تصميم متجاوب لجميع الأجهزة
 
-## 🔢 Number Support
+## 🔢 دعم الأرقام
 
-The bot supports both:
-- English numerals: 1, 2, 3, 4, 5, 6
-- Arabic numerals: ١, ٢, ٣, ٤, ٥, ٦
+البوت يدعم كلاً من:
+- الأرقام الإنجليزية: 1, 2, 3, 4, 5, 6
+- الأرقام العربية: ١, ٢, ٣, ٤, ٥, ٦
 
-## 📁 Project Structure
+## 📁 هيكل المشروع
 
 ```
 whatsjob-bot/
 ├── server/
-│   ├── server.js          # Main server
-│   ├── routes.js          # API routes
-│   └── whatsappBot.js     # WhatsApp bot
+│   ├── server.js          # الخادم الرئيسي
+│   ├── routes.js          # مسارات API
+│   └── whatsappBot.js     # بوت WhatsApp
 ├── bot/
-│   └── messageHandler.js  # Message handler
+│   └── messageHandler.js  # معالج الرسائل
 ├── dashboard/
-│   ├── routes.js          # Dashboard routes
-│   ├── views/             # EJS templates
-│   └── style.css          # Styles
+│   ├── routes.js          # مسارات لوحة التحكم
+│   ├── views/             # قوالب EJS
+│   └── style.css          # التنسيقات
 ├── db/
-│   ├── init.js            # Database initialization
-│   └── jobs.db            # Database file
-└── README.md              # This file
+│   ├── init.js            # تهيئة قاعدة البيانات
+│   └── jobs.db            # ملف قاعدة البيانات
+└── README.md              # هذا الملف
 ```
 
-## 🚨 Troubleshooting
+## 🚨 استكشاف الأخطاء
 
-### Common Issues
+### المشاكل الشائعة
 
-1. **Bot not responding**
+1. **البوت لا يستجيب**
 ```bash
 taskkill /IM node.exe /F
 npm run dev
 ```
 
-2. **QR Code not showing**
+2. **رمز QR لا يظهر**
 ```bash
 Remove-Item -Recurse -Force .wwebjs_auth
 npm run dev
 ```
 
-3. **Database errors**
+3. **أخطاء قاعدة البيانات**
 ```bash
 npm run init-db
 ```
 
-4. **Package issues**
+4. **مشاكل الحزم**
 ```bash
 Remove-Item -Recurse -Force node_modules
 npm install
 ```
 
-## 📦 Dependencies
+## 📦 المكتبات المطلوبة
 
-- `express` - Web framework
-- `sqlite3` - Database
-- `whatsapp-web.js` - WhatsApp bot
-- `ejs` - Template engine
-- `cors` - CORS middleware
-- `nodemon` - Auto-restart
-- `body-parser` - Request parsing
-- `dotenv` - Environment variables
-- `axios` - HTTP requests
-- `qrcode-terminal` - QR Code display
+- `express` - إطار عمل الويب
+- `sqlite3` - قاعدة البيانات
+- `whatsapp-web.js` - بوت WhatsApp
+- `ejs` - محرك القوالب
+- `cors` - وسيط CORS
+- `nodemon` - إعادة التشغيل التلقائي
+- `body-parser` - تحليل الطلبات
+- `dotenv` - متغيرات البيئة
+- `axios` - طلبات HTTP
+- `qrcode-terminal` - عرض رمز QR
 
-## 🤝 Contributing
+## 🤝 المساهمة
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+1. انسخ المشروع (Fork)
+2. أنشئ فرع جديد (`git checkout -b feature/ميزة جديدة`)
+3. احفظ التغييرات (`git commit -m 'إضافة ميزة جديدة'`)
+4. ارفع الفرع (`git push origin feature/ميزة جديدة`)
+5. افتح طلب سحب (Pull Request)
 
-## 📄 License
+## 📄 الترخيص
 
-This project is licensed under the ISC License.
+هذا المشروع مرخص تحت رخصة ISC.
 
-## 📞 Support
+## 📞 الدعم
 
-If you encounter any issues:
-1. Check the `COMMANDS.md` file for quick commands
-2. Review the `CHECKLIST.md` file for troubleshooting
-3. Read the `README_AR.md` file for comprehensive documentation
+إذا واجهت أي مشاكل:
+1. راجع ملف `COMMANDS.md` للأوامر السريعة
+2. راجع ملف `CHECKLIST.md` لاستكشاف الأخطاء
+3. اقرأ ملف `README_AR.md` للتوثيق الشامل
 
 ---
 
-**Developer:** Development Team
-**Version:** 1.0.0
-**Last Updated:** 2024
+**المطور:** فريق التطوير
+**الإصدار:** 1.0.0
+**آخر تحديث:** 2024

@@ -11,6 +11,8 @@ const path = require('path');
 
 // كائن لتخزين جلسات المستخدمين في الذاكرة
 const inMemorySessions = {};
+// كائن لتخزين المستخدمين الذين استلموا الترحيب
+const welcomedUsers = {};
 
 // مسار قاعدة البيانات
 const dbPath = path.join(__dirname, '../db/jobs.db');
@@ -68,13 +70,19 @@ function getCategories(callback) {
 // دالة للحصول على الوظائف حسب الفئة
 function getJobsByCategory(categoryId, callback) {
     const db = new sqlite3.Database(dbPath);
-    db.all('SELECT title, url FROM jobs WHERE category_id = ?', [categoryId], (err, rows) => {
+    db.all('SELECT title, url, end_date, start_date FROM jobs WHERE category_id = ? AND active = 1 ORDER BY id', [categoryId], (err, rows) => {
         db.close();
         if (err) {
             console.error(`❌ خطأ في جلب الوظائف للفئة ${categoryId}:`, err);
             callback(null);
         } else {
-            callback(rows);
+            // فلترة الوظائف حسب الوقت الحالي
+            const now = new Date();
+            const filtered = rows.filter(job => {
+                if (!job.end_date || !job.start_date) return true;
+                return new Date(job.end_date) >= now && new Date(job.start_date) <= now;
+            });
+            callback(filtered);
         }
     });
 }
@@ -97,25 +105,67 @@ function getCategoryName(categoryId, callback) {
 
 // دالة لمعالجة الرسائل الواردة
 function handleMessage(client, message) {
+    // منع الرد على رسائل القروبات
+    if (message.from.endsWith('@g.us')) {
+        return;
+    }
     const senderId = message.from;
     const msgBody = message.body.trim();
+    const msgBodyLower = msgBody.toLowerCase();
 
     console.log(`📨 رسالة من ${senderId}: ${msgBody}`);
+
+    // إذا كتب المستخدم 'وظائف' في أي وقت، أعد تعيين الجلسة وأرسل القائمة مباشرة
+    if (msgBodyLower === 'وظائف') {
+        // أنشئ جلسة أو أعد تعيينها
+        let session = getSession(senderId);
+        if (!session) {
+            session = createSession(senderId);
+        }
+        session.phase = 'AWAIT_SECTION';
+
+        // جلب قائمة الفئات وبناء القائمة
+        getCategories((categories) => {
+            if (categories && categories.length > 0) {
+                let categoriesList = '';
+                categories.forEach((category, index) => {
+                    categoriesList += `${index + 1}) ${category.name}\n`;
+                });
+                getSetting('menu_message', (menuMessage) => {
+                    if (menuMessage) {
+                        const dynamicMenu = menuMessage.replace(
+                            /اختر نوع الوظائف:\n.*ادخل رقم فقط من 1 إلى 6/s,
+                            `اختر نوع الوظائف:\n${categoriesList}ادخل رقم فقط من 1 إلى ${categories.length}`
+                        );
+                        client.sendMessage(senderId, dynamicMenu);
+                    } else {
+                        const fallbackMenu = `📋 قائمة الوظائف المتاحة\nاختر نوع الوظائف:\n${categoriesList}ادخل رقم فقط من 1 إلى ${categories.length}`;
+                        client.sendMessage(senderId, fallbackMenu);
+                    }
+                });
+            } else {
+                client.sendMessage(senderId, 'عذراً، لا توجد فئات متاحة حالياً.');
+            }
+        });
+        return;
+    }
 
     // الحصول على جلسة المستخدم أو إنشاء جلسة جديدة
     let session = getSession(senderId);
     if (!session) {
         session = createSession(senderId);
         session.phase = 'AWAIT_KEYWORD';
-
-        // إرسال رسالة الترحيب من قاعدة البيانات
-        getSetting('welcome_message', (welcomeMessage) => {
-            if (welcomeMessage) {
-                client.sendMessage(senderId, welcomeMessage);
-            } else {
-                client.sendMessage(senderId, 'مرحباً! اكتب "وظائف" للحصول على قائمة الوظائف المتاحة.');
-            }
-        });
+        // إرسال رسالة الترحيب فقط إذا لم تُرسل لهذا المستخدم من قبل
+        if (!welcomedUsers[senderId]) {
+            getSetting('welcome_message', (welcomeMessage) => {
+                if (welcomeMessage) {
+                    client.sendMessage(senderId, welcomeMessage);
+                } else {
+                    client.sendMessage(senderId, 'مرحباً! اكتب "وظائف" للحصول على قائمة الوظائف المتاحة.');
+                }
+                welcomedUsers[senderId] = true;
+            });
+        }
         return;
     }
 
@@ -211,11 +261,12 @@ function handleAwaitSection(client, message, session) {
             return;
         }
         if (choice >= 1 && choice <= categories.length) {
-            // جلب الوظائف للفئة المختارة
-            getJobsByCategory(choice, (jobs) => {
+            const selectedCategory = categories[choice - 1];
+            // جلب الوظائف للفئة المختارة عبر id الصحيح
+            getJobsByCategory(selectedCategory.id, (jobs) => {
                 if (jobs && jobs.length > 0) {
                     // جلب اسم الفئة
-                    getCategoryName(choice, (categoryName) => {
+                    getCategoryName(selectedCategory.id, (categoryName) => {
                         let responseMessage = `✅ تم اختيار: ${categoryName || `الفئة رقم ${choice}`}` + "\n\n";
                         responseMessage += `📋 الوظائف المتاحة:\n\n`;
 

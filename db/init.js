@@ -12,6 +12,49 @@ const fs = require('fs');
 // مسار قاعدة البيانات
 const dbPath = path.join(__dirname, 'jobs.db');
 
+// دالة ترحيل قاعدة البيانات لإضافة عمود active إذا لم يكن موجودًا
+function migrateAddActiveColumn(db, callback) {
+    db.get("PRAGMA table_info(jobs)", (err, row) => {
+        if (err) {
+            console.error('❌ خطأ في فحص أعمدة جدول jobs:', err);
+            callback();
+            return;
+        }
+        db.all("PRAGMA table_info(jobs)", (err, columns) => {
+            if (err) {
+                console.error('❌ خطأ في فحص أعمدة جدول jobs:', err);
+                callback();
+                return;
+            }
+            const hasActive = columns.some(col => col.name === 'active');
+            if (!hasActive) {
+                db.run('ALTER TABLE jobs ADD COLUMN active INTEGER DEFAULT 1', (err) => {
+                    if (err) {
+                        console.error('❌ خطأ في إضافة عمود active:', err);
+                    } else {
+                        console.log('✅ تم إضافة عمود active إلى جدول jobs (افتراضي: نشط)');
+                    }
+                    callback();
+                });
+            } else {
+                callback();
+            }
+        });
+    });
+}
+
+// دالة ترحيل لضبط القيم القديمة في عمود active
+function migrateFixNullActive(db, callback) {
+    db.run('UPDATE jobs SET active = 1 WHERE active IS NULL', (err) => {
+        if (err) {
+            console.error('❌ خطأ في ترحيل active للوظائف القديمة:', err);
+        } else {
+            console.log('✅ تم ضبط جميع الوظائف القديمة لتكون نشطة (active=1)');
+        }
+        callback();
+    });
+}
+
 // دالة إنشاء قاعدة البيانات
 function initializeDatabase() {
     console.log('🚀 بدء إنشاء قاعدة البيانات...');
@@ -30,6 +73,13 @@ function initializeDatabase() {
 
     // إنشاء الجداول
     createTables(db);
+    // ترحيل: إضافة عمود active إذا لم يكن موجودًا
+    migrateAddActiveColumn(db, () => {
+        // ترحيل: ضبط القيم القديمة في active
+        migrateFixNullActive(db, () => {
+            // لا شيء إضافي هنا
+        });
+    });
 }
 
 // دالة إنشاء الجداول
@@ -72,6 +122,9 @@ function createTables(db) {
             title TEXT NOT NULL,
             url TEXT NOT NULL,
             category_id INTEGER NOT NULL,
+            start_date TEXT NOT NULL, -- تاريخ ووقت بداية التقديم
+            end_date TEXT NOT NULL,   -- تاريخ ووقت نهاية التقديم
+            active INTEGER DEFAULT 1, -- حالة الوظيفة: 1 نشط، 0 غير نشط
             FOREIGN KEY (category_id) REFERENCES categories(id)
         )
     `, (err) => {

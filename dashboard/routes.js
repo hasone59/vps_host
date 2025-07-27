@@ -124,14 +124,20 @@ router.post('/categories/delete', (req, res) => {
     }
 
     const db = new sqlite3.Database(dbPath);
-    db.run('DELETE FROM categories WHERE id = ?', [id], function (err) {
-        db.close();
+    // أولاً: حذف الوظائف المرتبطة بالفئة
+    db.run('DELETE FROM jobs WHERE category_id = ?', [id], function (err) {
         if (err) {
-            console.error('❌ خطأ في حذف الفئة:', err);
-            res.status(500).send('خطأ في حذف الفئة');
-        } else {
-            res.redirect('/dashboard/categories');
+            db.close();
+            return res.status(500).send('خطأ في حذف الوظائف المرتبطة');
         }
+        // ثانياً: حذف الفئة نفسها
+        db.run('DELETE FROM categories WHERE id = ?', [id], function (err2) {
+            db.close();
+            if (err2) {
+                return res.status(500).send('خطأ في حذف الفئة');
+            }
+            res.redirect('/dashboard/categories');
+        });
     });
 });
 
@@ -142,6 +148,7 @@ router.post('/categories/delete', (req, res) => {
 // عرض صفحة الوظائف لفئة معينة
 router.get('/jobs/:categoryId', (req, res) => {
     const categoryId = req.params.categoryId;
+    const msg = req.query.msg;
 
     const db = new sqlite3.Database(dbPath);
 
@@ -160,12 +167,20 @@ router.get('/jobs/:categoryId', (req, res) => {
 
         // جلب الوظائف التابعة للفئة
         db.all('SELECT * FROM jobs WHERE category_id = ? ORDER BY id', [categoryId], (err, jobs) => {
-            db.close();
             if (err) {
+                db.close();
                 console.error('❌ خطأ في جلب الوظائف:', err);
                 res.status(500).send('خطأ في جلب الوظائف');
             } else {
-                res.render('dashboard/jobs', { category, jobs });
+                // حساب عدد الوظائف النشطة وغير النشطة
+                db.get('SELECT COUNT(*) as activeCount FROM jobs WHERE category_id = ? AND active = 1', [categoryId], (err2, rowActive) => {
+                    db.get('SELECT COUNT(*) as inactiveCount FROM jobs WHERE category_id = ? AND active = 0', [categoryId], (err3, rowInactive) => {
+                        db.close();
+                        const activeCount = rowActive ? rowActive.activeCount : 0;
+                        const inactiveCount = rowInactive ? rowInactive.inactiveCount : 0;
+                        res.render('dashboard/jobs', { category, jobs, msg, activeCount, inactiveCount });
+                    });
+                });
             }
         });
     });
@@ -173,22 +188,46 @@ router.get('/jobs/:categoryId', (req, res) => {
 
 // إضافة وظيفة جديدة
 router.post('/jobs/add', (req, res) => {
-    const { category_id, title, url } = req.body;
+    const { category_id, title, url, start_date, end_date } = req.body;
 
-    if (!category_id || !title || !url) {
+    if (!category_id || !title || !url || !start_date || !end_date) {
         return res.status(400).send('البيانات غير مكتملة');
     }
 
     const db = new sqlite3.Database(dbPath);
-    db.run('INSERT INTO jobs (category_id, title, url) VALUES (?, ?, ?)', [category_id, title, url], function (err) {
+    db.run('INSERT INTO jobs (category_id, title, url, start_date, end_date) VALUES (?, ?, ?, ?, ?)', [category_id, title, url, start_date, end_date], function (err) {
         db.close();
         if (err) {
             console.error('❌ خطأ في إضافة الوظيفة:', err);
             res.status(500).send('خطأ في إضافة الوظيفة');
         } else {
-            res.redirect(`/dashboard/jobs/${category_id}`);
+            res.redirect(`/dashboard/jobs/${category_id}?msg=add-success`);
         }
     });
+});
+
+// تحديث وظيفة
+router.post('/jobs/update', (req, res) => {
+    const { id, category_id, title, url, start_date, end_date } = req.body;
+
+    if (!id || !category_id || !title || !url || !start_date || !end_date) {
+        return res.status(400).send('البيانات غير مكتملة');
+    }
+
+    const db = new sqlite3.Database(dbPath);
+    db.run(
+        'UPDATE jobs SET title = ?, url = ?, start_date = ?, end_date = ? WHERE id = ?',
+        [title, url, start_date, end_date, id],
+        function (err) {
+            db.close();
+            if (err) {
+                console.error('❌ خطأ في تحديث الوظيفة:', err);
+                res.status(500).send('خطأ في تحديث الوظيفة');
+            } else {
+                res.redirect(`/dashboard/jobs/${category_id}?msg=edit-success`);
+            }
+        }
+    );
 });
 
 // حذف وظيفة
@@ -206,8 +245,55 @@ router.post('/jobs/delete', (req, res) => {
             console.error('❌ خطأ في حذف الوظيفة:', err);
             res.status(500).send('خطأ في حذف الوظيفة');
         } else {
-            res.redirect(`/dashboard/jobs/${category_id}`);
+            res.redirect(`/dashboard/jobs/${category_id}?msg=delete-success`);
         }
+    });
+});
+
+// تبديل حالة الوظيفة (نشط/غير نشط)
+router.post('/jobs/toggle-active', (req, res) => {
+    const { id, category_id } = req.body;
+    if (!id || !category_id) {
+        return res.status(400).send('معرف الوظيفة والفئة مطلوبان');
+    }
+    const db = new sqlite3.Database(dbPath);
+    // جلب الحالة الحالية
+    db.get('SELECT active FROM jobs WHERE id = ?', [id], (err, row) => {
+        if (err || !row) {
+            db.close();
+            return res.status(500).send('خطأ في جلب حالة الوظيفة');
+        }
+        const newActive = row.active === 1 || row.active === '1' ? 0 : 1;
+        db.run('UPDATE jobs SET active = ? WHERE id = ?', [newActive, id], function (err2) {
+            db.close();
+            if (err2) {
+                return res.status(500).send('خطأ في تحديث حالة الوظيفة');
+            }
+            res.redirect(`/dashboard/jobs/${category_id}?msg=toggle-success`);
+        });
+    });
+});
+
+// تبديل حالة الوظيفة (نشط/غير نشط) عبر AJAX
+router.post('/jobs/toggle-active-ajax', (req, res) => {
+    const { id } = req.body;
+    if (!id) {
+        return res.status(400).json({ success: false, message: 'معرف الوظيفة مطلوب' });
+    }
+    const db = new sqlite3.Database(dbPath);
+    db.get('SELECT active FROM jobs WHERE id = ?', [id], (err, row) => {
+        if (err || !row) {
+            db.close();
+            return res.status(500).json({ success: false, message: 'خطأ في جلب حالة الوظيفة' });
+        }
+        const newActive = row.active === 1 || row.active === '1' ? 0 : 1;
+        db.run('UPDATE jobs SET active = ? WHERE id = ?', [newActive, id], function (err2) {
+            db.close();
+            if (err2) {
+                return res.status(500).json({ success: false, message: 'خطأ في تحديث حالة الوظيفة' });
+            }
+            res.json({ success: true, newActive });
+        });
     });
 });
 

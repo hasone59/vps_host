@@ -1,7 +1,7 @@
 {
     "name": "whatsjob-bot",
     "version": "1.0.0",
-    "description": "بوت WhatsApp لإدارة الوظائف",
+    "description": "بوت WhatsApp ذكي لإدارة وعرض الوظائف مع لوحة تحكم شاملة",
     "main": "server/server.js",
     "scripts": {
         "start": "node server/server.js",
@@ -12,10 +12,26 @@
         "whatsapp",
         "bot",
         "jobs",
-        "nodejs"
+        "nodejs",
+        "arabic",
+        "dashboard",
+        "sqlite",
+        "qr-code"
     ],
-    "author": "",
+    "author": "Development Team",
     "license": "ISC",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/yourusername/whatsjob-bot.git"
+    },
+    "bugs": {
+        "url": "https://github.com/yourusername/whatsjob-bot/issues"
+    },
+    "homepage": "https://github.com/yourusername/whatsjob-bot#readme",
+    "engines": {
+        "node": ">=14.0.0",
+        "npm": ">=6.0.0"
+    },
     "dependencies": {
         "express": "^4.18.2",
         "sqlite3": "^5.1.6",
