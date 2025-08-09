@@ -63,6 +63,8 @@ npm run init-db
 
 ### 3️⃣ تشغيل البوت
 
+امر تشغيل البوت مع الداشبورد و النفق 
+ ./start-bot-save-url.sh
 ```bash
 # تشغيل البوت في وضع التطوير
 npm run dev

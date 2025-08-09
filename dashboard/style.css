@@ -1,1 +1,94 @@
 /* تنسيقات إضافية خاصة */
+
+/* تنسيق بطاقة الإحصائيات */
+.job-stats-card {
+    position: fixed;
+    top: 70px;
+    left: 20px;
+    z-index: 9999;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    border: 1px solid #e0e0e0;
+    padding: 20px;
+    text-align: center;
+    min-width: 200px;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+}
+
+.job-stats-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(0,0,0,0.2);
+}
+
+.stats-title {
+    font-weight: bold;
+    font-size: 1.1rem;
+    margin-bottom: 12px;
+    color: #333;
+    border-bottom: 2px solid #f0f0f0;
+    padding-bottom: 8px;
+}
+
+.stats-badges {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.stats-badges .badge {
+    font-size: 0.9rem;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.stats-badges .badge:hover {
+    transform: scale(1.05);
+}
+
+/* تنسيق للجوال */
+@media (max-width: 768px) {
+    .job-stats-card {
+        position: relative;
+        top: auto;
+        left: auto;
+        margin: 20px auto;
+        max-width: 300px;
+        min-width: auto;
+        width: 100%;
+    }
+    
+    .stats-title {
+        font-size: 1rem;
+    }
+    
+    .stats-badges {
+        flex-direction: row;
+        justify-content: center;
+        gap: 10px;
+    }
+    
+    .stats-badges .badge {
+        font-size: 0.8rem;
+        padding: 6px 10px;
+    }
+}
+
+/* تنسيق للوضع الليلي */
+body.dark-mode .job-stats-card {
+    background: #23272b;
+    border-color: #333;
+    color: #e0e0e0;
+}
+
+body.dark-mode .stats-title {
+    color: #e0e0e0;
+    border-bottom-color: #444;
+}
+
+body.dark-mode .stats-badges .badge {
+    filter: brightness(0.9);
+}

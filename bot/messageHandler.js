@@ -78,9 +78,15 @@ function getJobsByCategory(categoryId, callback) {
         } else {
             // فلترة الوظائف حسب الوقت الحالي
             const now = new Date();
+            
             const filtered = rows.filter(job => {
                 if (!job.end_date || !job.start_date) return true;
-                return new Date(job.end_date) >= now && new Date(job.start_date) <= now;
+                
+                // التواريخ مخزنة بالتوقيت المحلي، مقارنة مباشرة
+                const jobStart = new Date(job.start_date);
+                const jobEnd = new Date(job.end_date);
+                
+                return jobEnd >= now && jobStart <= now;
             });
             callback(filtered);
         }

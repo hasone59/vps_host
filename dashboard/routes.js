@@ -194,8 +194,13 @@ router.post('/jobs/add', (req, res) => {
         return res.status(400).send('البيانات غير مكتملة');
     }
 
+    // تحويل التواريخ من توقيت المتصفح إلى UTC ثم حفظها كما هي
+    const saudiOffset = 3 * 60 * 60 * 1000; // 3 ساعات بالميلي ثانية
+    const startDateSaudi = new Date(new Date(start_date).getTime() - saudiOffset).toISOString().slice(0, 19).replace('T', ' ');
+    const endDateSaudi = new Date(new Date(end_date).getTime() - saudiOffset).toISOString().slice(0, 19).replace('T', ' ');
+
     const db = new sqlite3.Database(dbPath);
-    db.run('INSERT INTO jobs (category_id, title, url, start_date, end_date) VALUES (?, ?, ?, ?, ?)', [category_id, title, url, start_date, end_date], function (err) {
+    db.run('INSERT INTO jobs (category_id, title, url, start_date, end_date) VALUES (?, ?, ?, ?, ?)', [category_id, title, url, startDateSaudi, endDateSaudi], function (err) {
         db.close();
         if (err) {
             console.error('❌ خطأ في إضافة الوظيفة:', err);
@@ -214,10 +219,15 @@ router.post('/jobs/update', (req, res) => {
         return res.status(400).send('البيانات غير مكتملة');
     }
 
+    // تحويل التواريخ من توقيت المتصفح إلى UTC ثم حفظها كما هي
+    const saudiOffset = 3 * 60 * 60 * 1000; // 3 ساعات بالميلي ثانية
+    const startDateSaudi = new Date(new Date(start_date).getTime() - saudiOffset).toISOString().slice(0, 19).replace('T', ' ');
+    const endDateSaudi = new Date(new Date(end_date).getTime() - saudiOffset).toISOString().slice(0, 19).replace('T', ' ');
+
     const db = new sqlite3.Database(dbPath);
     db.run(
         'UPDATE jobs SET title = ?, url = ?, start_date = ?, end_date = ? WHERE id = ?',
-        [title, url, start_date, end_date, id],
+        [title, url, startDateSaudi, endDateSaudi, id],
         function (err) {
             db.close();
             if (err) {
